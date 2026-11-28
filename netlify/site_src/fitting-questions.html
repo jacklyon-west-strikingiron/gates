@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Fitting times – quick questions for Pete</title>
+<style>
+  :root{--navy:#17202e;--ink:#1d2530;--muted:#5b6573;--line:#d9dde3;--chip:#f3f4f6;--blue:#2f5bd3;--blue-soft:#e8eefc;--ok:#1d7a3a}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#fafbfc}
+  header{background:var(--navy);color:#fff;padding:22px 18px 18px}
+  header h1{margin:0 0 6px;font-size:21px;letter-spacing:.2px}
+  header p{margin:0;color:#c9d2df;font-size:14.5px}
+  main{max-width:640px;margin:0 auto;padding:8px 14px 120px}
+  .how{background:var(--blue-soft);border-radius:10px;padding:12px 14px;margin:14px 0 6px;font-size:14.5px}
+  h2{font-size:15px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:26px 2px 8px}
+  .q{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px;margin:10px 0}
+  .q p{margin:0 0 10px;font-weight:600}
+  .q small{display:block;font-weight:400;color:var(--muted);margin-top:2px;font-size:13.5px}
+  .opts{display:flex;flex-wrap:wrap;gap:8px}
+  .opts label{position:relative}
+  .opts input{position:absolute;opacity:0;inset:0;margin:0}
+  .opts span{display:inline-block;min-width:54px;text-align:center;padding:10px 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--chip);font-weight:600;font-size:15px;cursor:pointer;user-select:none}
+  .opts input:checked+span{background:var(--blue);border-color:var(--blue);color:#fff}
+  .opts input:focus-visible+span{outline:3px solid #9db5f5;outline-offset:2px}
+  textarea{width:100%;min-height:70px;border:1.5px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+  .bar div{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:12px}
+  .bar button{flex:1;background:var(--blue);color:#fff;border:0;border-radius:10px;padding:14px;font:700 16px inherit;cursor:pointer}
+  .bar button:disabled{opacity:.6}
+  .count{font-size:14px;color:var(--muted);white-space:nowrap}
+  .done{display:none;text-align:center;padding:60px 20px}
+  .done h2{color:var(--ok);font-size:22px;text-transform:none;letter-spacing:0}
+  .err{color:#b3261e;font-size:14px;margin:8px 2px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>Fitting times: quick questions</h1>
+  <p>For Pete, from Jack. Tap one answer for each. It takes about 3 minutes.</p>
+</header>
+<main>
+  <div class="how"><b>How to answer:</b> give the time on site for the <b>whole normal crew</b>, not per man. If 2 men take 4 hours, the answer is <b>4 h</b>. Travel isn't included. Skip anything you're not sure of.</div>
+
+  <!-- Netlify Forms reads this form when the site is built; answers come back to Jack and Claude -->
+  <form id="f" name="fitting" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+    <input type="hidden" name="form-name" value="fitting">
+    <p hidden><label>Leave empty <input name="bot-field"></label></p>
+
+    <h2>The crew</h2>
+    <div class="q"><p>Who sets the posts and hangs our gates?</p><div class="opts">
+      <label><input type="radio" name="A1 Who sets posts and hangs" value="Striking Iron staff"><span>Our own staff</span></label>
+      <label><input type="radio" name="A1 Who sets posts and hangs" value="Fitting team (EGE)"><span>The fitting team</span></label>
+      <label><input type="radio" name="A1 Who sets posts and hangs" value="Both together"><span>Both together</span></label>
+      <label><input type="radio" name="A1 Who sets posts and hangs" value="Depends on the job"><span>Depends</span></label></div></div>
+    <div class="q"><p>How many men on a normal post-and-hang job?</p><div class="opts">
+      <label><input type="radio" name="A2 Men on a normal job" value="1"><span>1</span></label>
+      <label><input type="radio" name="A2 Men on a normal job" value="2"><span>2</span></label>
+      <label><input type="radio" name="A2 Men on a normal job" value="3"><span>3</span></label></div></div>
+    <div class="q"><p>Gates over 5 m wide: how many men?</p><div class="opts">
+      <label><input type="radio" name="A3 Men on gates over 5 m" value="2"><span>2</span></label>
+      <label><input type="radio" name="A3 Men on gates over 5 m" value="3"><span>3</span></label>
+      <label><input type="radio" name="A3 Men on gates over 5 m" value="4"><span>4</span></label></div></div>
+
+    <h2>Swing gate posts</h2>
+    <div class="q"><p>Set a pair of 100 mm posts in concrete, soft ground<small>Dig, set, level and concrete both posts</small></p><div class="opts">
+      <label><input type="radio" name="B1 Pair of 100 mm posts, soft ground (h)" value="2"><span>2 h</span></label>
+      <label><input type="radio" name="B1 Pair of 100 mm posts, soft ground (h)" value="3"><span>3 h</span></label>
+      <label><input type="radio" name="B1 Pair of 100 mm posts, soft ground (h)" value="4"><span>4 h</span></label>
+      <label><input type="radio" name="B1 Pair of 100 mm posts, soft ground (h)" value="6"><span>6 h</span></label>
+      <label><input type="radio" name="B1 Pair of 100 mm posts, soft ground (h)" value="8"><span>8 h</span></label></div></div>
+    <div class="q"><p>Extra time if we have to break through tarmac, monoblock or concrete</p><div class="opts">
+      <label><input type="radio" name="B2 Extra for hard ground (h)" value="1"><span>+1 h</span></label>
+      <label><input type="radio" name="B2 Extra for hard ground (h)" value="2"><span>+2 h</span></label>
+      <label><input type="radio" name="B2 Extra for hard ground (h)" value="3"><span>+3 h</span></label>
+      <label><input type="radio" name="B2 Extra for hard ground (h)" value="4"><span>+4 h</span></label></div></div>
+    <div class="q"><p>Extra time for bigger posts (150 or 200 mm)</p><div class="opts">
+      <label><input type="radio" name="B3 Extra for 150-200 mm posts (h)" value="0"><span>None</span></label>
+      <label><input type="radio" name="B3 Extra for 150-200 mm posts (h)" value="1"><span>+1 h</span></label>
+      <label><input type="radio" name="B3 Extra for 150-200 mm posts (h)" value="2"><span>+2 h</span></label>
+      <label><input type="radio" name="B3 Extra for 150-200 mm posts (h)" value="4"><span>+4 h</span></label></div></div>
+    <div class="q"><p>Bags of post mix for one 100 mm post</p><div class="opts">
+      <label><input type="radio" name="B4 Post mix bags per 100 mm post" value="1"><span>1</span></label>
+      <label><input type="radio" name="B4 Post mix bags per 100 mm post" value="2"><span>2</span></label>
+      <label><input type="radio" name="B4 Post mix bags per 100 mm post" value="3"><span>3</span></label>
+      <label><input type="radio" name="B4 Post mix bags per 100 mm post" value="4"><span>4</span></label></div></div>
+    <div class="q"><p>Posts and hanging: same day or two visits?</p><div class="opts">
+      <label><input type="radio" name="B5 Posts and hanging visits" value="Always two visits"><span>Always 2 visits</span></label>
+      <label><input type="radio" name="B5 Posts and hanging visits" value="Same day"><span>Same day</span></label>
+      <label><input type="radio" name="B5 Posts and hanging visits" value="Depends"><span>Depends</span></label></div></div>
+
+    <h2>Hanging</h2>
+    <div class="q"><p>Hang and adjust a pair of swing gates<small>Posts already in</small></p><div class="opts">
+      <label><input type="radio" name="C1 Hang a pair (h)" value="1"><span>1 h</span></label>
+      <label><input type="radio" name="C1 Hang a pair (h)" value="2"><span>2 h</span></label>
+      <label><input type="radio" name="C1 Hang a pair (h)" value="3"><span>3 h</span></label>
+      <label><input type="radio" name="C1 Hang a pair (h)" value="4"><span>4 h</span></label>
+      <label><input type="radio" name="C1 Hang a pair (h)" value="6"><span>6 h</span></label></div></div>
+    <div class="q"><p>Hang and adjust a single driveway gate</p><div class="opts">
+      <label><input type="radio" name="C2 Hang a single gate (h)" value="1"><span>1 h</span></label>
+      <label><input type="radio" name="C2 Hang a single gate (h)" value="2"><span>2 h</span></label>
+      <label><input type="radio" name="C2 Hang a single gate (h)" value="3"><span>3 h</span></label>
+      <label><input type="radio" name="C2 Hang a single gate (h)" value="4"><span>4 h</span></label></div></div>
+    <div class="q"><p>Pedestrian gate with its own posts: set the posts and hang it</p><div class="opts">
+      <label><input type="radio" name="C3 Pedestrian gate with posts (h)" value="2"><span>2 h</span></label>
+      <label><input type="radio" name="C3 Pedestrian gate with posts (h)" value="3"><span>3 h</span></label>
+      <label><input type="radio" name="C3 Pedestrian gate with posts (h)" value="4"><span>4 h</span></label>
+      <label><input type="radio" name="C3 Pedestrian gate with posts (h)" value="6"><span>6 h</span></label></div></div>
+    <div class="q"><p>Hang a pair on existing brick or stone pillars<small>Fixing into the pillars</small></p><div class="opts">
+      <label><input type="radio" name="C4 Pair on existing pillars (h)" value="2"><span>2 h</span></label>
+      <label><input type="radio" name="C4 Pair on existing pillars (h)" value="3"><span>3 h</span></label>
+      <label><input type="radio" name="C4 Pair on existing pillars (h)" value="4"><span>4 h</span></label>
+      <label><input type="radio" name="C4 Pair on existing pillars (h)" value="6"><span>6 h</span></label></div></div>
+    <div class="q"><p>Extra time to take down and remove old gates and posts</p><div class="opts">
+      <label><input type="radio" name="C5 Remove old gates and posts (h)" value="1"><span>+1 h</span></label>
+      <label><input type="radio" name="C5 Remove old gates and posts (h)" value="2"><span>+2 h</span></label>
+      <label><input type="radio" name="C5 Remove old gates and posts (h)" value="4"><span>+4 h</span></label>
+      <label><input type="radio" name="C5 Remove old gates and posts (h)" value="6"><span>+6 h</span></label></div></div>
+
+    <h2>Sliding gates</h2>
+    <div class="q"><p>Lay the ground track and concrete base for one sliding gate</p><div class="opts">
+      <label><input type="radio" name="D1 Track and base (h)" value="6"><span>6 h</span></label>
+      <label><input type="radio" name="D1 Track and base (h)" value="8"><span>8 h</span></label>
+      <label><input type="radio" name="D1 Track and base (h)" value="12"><span>12 h</span></label>
+      <label><input type="radio" name="D1 Track and base (h)" value="16"><span>16 h</span></label></div></div>
+    <div class="q"><p>Set one sliding gate guide post in concrete</p><div class="opts">
+      <label><input type="radio" name="D2 One guide post (h)" value="1"><span>1 h</span></label>
+      <label><input type="radio" name="D2 One guide post (h)" value="2"><span>2 h</span></label>
+      <label><input type="radio" name="D2 One guide post (h)" value="3"><span>3 h</span></label>
+      <label><input type="radio" name="D2 One guide post (h)" value="4"><span>4 h</span></label></div></div>
+    <div class="q"><p>Hang a track sliding gate and fit the guides, stops and catch</p><div class="opts">
+      <label><input type="radio" name="D3 Hang a track slider (h)" value="2"><span>2 h</span></label>
+      <label><input type="radio" name="D3 Hang a track slider (h)" value="3"><span>3 h</span></label>
+      <label><input type="radio" name="D3 Hang a track slider (h)" value="4"><span>4 h</span></label>
+      <label><input type="radio" name="D3 Hang a track slider (h)" value="6"><span>6 h</span></label></div></div>
+    <div class="q"><p>Cantilever foundation, all in<small>Dig out, set the steel frame, shutter and concrete</small></p><div class="opts">
+      <label><input type="radio" name="D4 Cantilever foundation (h)" value="8"><span>8 h</span></label>
+      <label><input type="radio" name="D4 Cantilever foundation (h)" value="12"><span>12 h</span></label>
+      <label><input type="radio" name="D4 Cantilever foundation (h)" value="16"><span>16 h</span></label>
+      <label><input type="radio" name="D4 Cantilever foundation (h)" value="24"><span>24 h</span></label></div></div>
+    <div class="q"><p>Fit the carriages, hang and adjust a cantilever gate</p><div class="opts">
+      <label><input type="radio" name="D5 Hang a cantilever (h)" value="3"><span>3 h</span></label>
+      <label><input type="radio" name="D5 Hang a cantilever (h)" value="4"><span>4 h</span></label>
+      <label><input type="radio" name="D5 Hang a cantilever (h)" value="6"><span>6 h</span></label>
+      <label><input type="radio" name="D5 Hang a cantilever (h)" value="8"><span>8 h</span></label></div></div>
+
+    <h2>Bi-fold gates</h2>
+    <div class="q"><p>Hang one side of bi-fold gates (2 panels)</p><div class="opts">
+      <label><input type="radio" name="E1 Hang one bi-fold side (h)" value="2"><span>2 h</span></label>
+      <label><input type="radio" name="E1 Hang one bi-fold side (h)" value="3"><span>3 h</span></label>
+      <label><input type="radio" name="E1 Hang one bi-fold side (h)" value="4"><span>4 h</span></label>
+      <label><input type="radio" name="E1 Hang one bi-fold side (h)" value="6"><span>6 h</span></label></div></div>
+    <div class="q"><p>Fit the fold kit and linking bar, one side</p><div class="opts">
+      <label><input type="radio" name="E2 Bi-fold kit one side (h)" value="1"><span>1 h</span></label>
+      <label><input type="radio" name="E2 Bi-fold kit one side (h)" value="2"><span>2 h</span></label>
+      <label><input type="radio" name="E2 Bi-fold kit one side (h)" value="3"><span>3 h</span></label>
+      <label><input type="radio" name="E2 Bi-fold kit one side (h)" value="4"><span>4 h</span></label></div></div>
+
+    <h2>Heavy gates</h2>
+    <div class="q"><p>When do you need a lorry crane (HIAB) to hang a gate?<small>Any one piece heavier than…</small></p><div class="opts">
+      <label><input type="radio" name="F1 Crane needed over" value="80 kg"><span>80 kg</span></label>
+      <label><input type="radio" name="F1 Crane needed over" value="120 kg"><span>120 kg</span></label>
+      <label><input type="radio" name="F1 Crane needed over" value="150 kg"><span>150 kg</span></label>
+      <label><input type="radio" name="F1 Crane needed over" value="200 kg"><span>200 kg</span></label>
+      <label><input type="radio" name="F1 Crane needed over" value="Never"><span>Never</span></label></div></div>
+
+    <h2>Anything else</h2>
+    <div class="q"><p>Anything that takes time on site that we've missed?<small>Optional</small></p>
+      <textarea name="G1 Anything else" placeholder="Type here, or leave blank"></textarea></div>
+  </form>
+  <p class="err" id="err" hidden></p>
+</main>
+<div class="done" id="done"><h2>Thanks, Pete. That's sent.</h2><p>Jack has your answers.</p></div>
+<div class="bar" id="bar"><div><span class="count" id="count">0 of 19 answered</span><button type="button" id="send">Send answers</button></div></div>
+<script>
+  const f=document.getElementById('f'),names=[...new Set([...f.querySelectorAll('input[type=radio]')].map(i=>i.name))];
+  const upd=()=>{const n=names.filter(nm=>f.querySelector(`input[name="${CSS.escape(nm)}"]:checked`)).length;document.getElementById('count').textContent=`${n} of ${names.length} answered`;};
+  f.addEventListener('change',upd);upd();
+  document.getElementById('send').addEventListener('click',async()=>{const b=document.getElementById('send'),e=document.getElementById('err');e.hidden=true;b.disabled=true;b.textContent='Sending…';
+    try{const r=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(new FormData(f)).toString()});
+      if(!r.ok)throw new Error(r.status);
+      f.hidden=true;document.querySelector('.how').hidden=true;document.getElementById('bar').hidden=true;document.getElementById('done').style.display='block';window.scrollTo(0,0);}
+    catch(x){e.textContent="That didn't send. Check your signal and press Send again.";e.hidden=false;b.disabled=false;b.textContent='Send answers';}});
+</script>
+</body>
+</html>
