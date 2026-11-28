@@ -10,4 +10,6 @@ writeFileSync(new URL('./lib/page_script.cjs',import.meta.url),'module.exports='
 // the Netlify site also shows the builder itself, so it can be checked there
 import {mkdirSync} from 'node:fs';mkdirSync(new URL('./site/',import.meta.url),{recursive:true});
 writeFileSync(new URL('./site/index.html',import.meta.url),html);
+// the hidden order form Netlify Forms emails paid orders through
+writeFileSync(new URL('./site/order-form.html',import.meta.url),readFileSync(new URL('./site_src/order-form.html',import.meta.url),'utf8'));
 console.log('page script copied for the payment server:',code.length,'characters');

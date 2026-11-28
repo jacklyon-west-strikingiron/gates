@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Order form (used by the payment server)</title><meta name="robots" content="noindex"></head>
+<body>
+<!-- Netlify Forms reads this form when the site is built. The payment server posts each paid order to it, and Netlify emails it to info@.
+     Every field the server sends must be listed here, or Netlify drops it. -->
+<form name="order" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+  <input name="bot-field">
+  <input name="subject">
+  <input name="Reference">
+  <input name="Paid">
+  <input name="Paid by">
+  <input name="Test or live">
+  <input name="Name">
+  <input name="Email">
+  <input name="Phone">
+  <textarea name="Address"></textarea>
+  <input name="Postcode">
+  <textarea name="Gate"></textarea>
+  <textarea name="Price"></textarea>
+  <input name="Salesperson">
+  <input name="Commission">
+  <textarea name="Workshop notes"></textarea>
+  <input name="Payment ID">
+  <textarea name="Design code"></textarea>
+</form>
+<p>Nothing to see here.</p>
+</body></html>

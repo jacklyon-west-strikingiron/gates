@@ -44,7 +44,7 @@ export default async (req)=>{
   const gate=summary.slice(0,6).map(([k,v])=>`${k}: ${v}`).join('; ').slice(0,480)||'Made-to-order gate';
   try{
     if(method==='card'){
-      const meta={ref,method,tot:String(P.tot),name:cust.name,phone:cust.phone,postcode:cust.postcode,discount:P.disc||'',salesperson:P.sale?P.sale.rep:''};
+      const meta={ref,method,tot:String(P.tot),name:cust.name,phone:cust.phone,address:[cust.addr1,cust.addr2,cust.town].filter(Boolean).join(', ').slice(0,490),postcode:cust.postcode,discount:P.disc||'',salesperson:P.sale?P.sale.rep:'',gate:gate.slice(0,490),price:P.lines.map(([k,v])=>`${k}: ${typeof v==='number'?'£'+v:v}`).join('; ').slice(0,490)};
       chunks(packCfg(cfg),500).forEach((s,i)=>{meta['cfg_'+i]=s;});   // the gate's setup travels with the payment too
       const s=await stripe('checkout/sessions',{mode:'payment',allowed_payment_method_types:['card'],client_reference_id:ref,customer_email:cust.email,
         line_items:[{quantity:1,price_data:{currency:'gbp',unit_amount:pence,product_data:{name:`Striking Iron gate order ${ref}`,description:gate}}}],

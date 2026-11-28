@@ -51,3 +51,36 @@ export async function gocardless(path,body,idem){const tok=(process.env.GOCARDLE
 // Webhook-Signature: hex HMAC-SHA256 of the body
 export function gcSigOk(body,header,secret){if(!header||!secret)return false;const want=crypto.createHmac('sha256',secret).update(body).digest('hex');
   return header.length===want.length&&crypto.timingSafeEqual(Buffer.from(header),Buffer.from(want));}
+
+// ---- Paid-order email to the office. Sent through Netlify Forms: the server posts the order to the "order" form
+// (netlify/site/order-form.html), and Netlify emails every submission to info@ (set in Netlify: Forms > order > notifications).
+// Sent once per order; if it fails the webhook answers 500, so Stripe or GoCardless tries again later.
+export const SITE=()=>process.env.URL||'https://strikingiron-pay.netlify.app';
+export const ORDER_FIELDS=['subject','Reference','Paid','Paid by','Test or live','Name','Email','Phone','Address','Postcode','Gate','Price','Salesperson','Commission','Workshop notes','Payment ID','Design code'];
+const money=v=>(v<0?'−£':'£')+Math.abs(Number(v)).toLocaleString('en-GB',{minimumFractionDigits:0,maximumFractionDigits:2});
+export function orderEmail(o,paid){const c=o.customer||{},s=o.sale;
+  const f={subject:`Paid order ${o.ref}: ${money(paid.amount!=null?paid.amount:o.tot)}${o.live?'':' (TEST)'} – ${c.name||''}`,
+    Reference:o.ref,Paid:money(paid.amount!=null?paid.amount:o.tot)+' inc VAT',
+    'Paid by':paid.by==='bank'?'Bank (GoCardless Instant Bank Pay)':'Card (Stripe)','Test or live':o.live?'LIVE – real money':'TEST – no real money',
+    Name:c.name||'',Email:c.email||'',Phone:c.phone||'',Address:[c.addr1,c.addr2,c.town].filter(Boolean).join(', '),Postcode:c.postcode||'',
+    Gate:(o.summary||[]).map(([k,v])=>`${k}: ${v}`).join('\n')||'(no summary)',
+    Price:(o.lines||[]).map(([k,v])=>`${k}: ${typeof v==='number'?(v===0?'Free':money(v)):v}`).join('\n')+`\nTotal: ${money(o.tot)} inc VAT`,
+    Salesperson:s?`${s.repName} (code ${s.code})`:(o.discount?`code ${o.discount}`:'none'),
+    Commission:s?`${Math.round(s.rate*100)}% of ${money(s.base)} ex VAT = ${money(s.amount)}`:'none',
+    'Workshop notes':(o.cfg&&o.cfg.notes)||'none','Payment ID':paid.id||'',
+    'Design code':o.cfg?JSON.stringify(o.cfg):'(not kept: see the Stripe payment)'};
+  return f;}
+export async function sendOrderEmail(o,paid){
+  const f=orderEmail(o,paid),body=new URLSearchParams({'form-name':'order','bot-field':''});
+  for(const k of ORDER_FIELDS)body.append(k,String(f[k]==null?'':f[k]).slice(0,5000));
+  const r=await fetch(SITE()+'/order-form.html',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString(),redirect:'manual'});
+  if(!(r.status>=200&&r.status<400))throw new Error('order email: Netlify Forms answered '+r.status);
+  return true;}
+// mark paid and email the office once; returns false if the email failed (so the webhook can ask to be sent again)
+// fallback = what we know from the payment itself, used if the order store can't be reached
+export async function markPaid(ref,paid,extra,fallback){const was=await getOrder(ref)||fallback;if(!was)return true;
+  const change={status:'paid',paidBy:paid.by,paid:paid.amount,paymentId:paid.id,...(extra||{})};
+  const o=await updateOrder(ref,change)||{...was,...change};
+  if(o.emailed)return true;
+  try{await sendOrderEmail(o,paid);await updateOrder(ref,{emailed:new Date().toISOString()});console.log('order email sent',ref);return true;}
+  catch(e){console.error('order email failed',ref,e.message);return false;}}
