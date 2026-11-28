@@ -12,7 +12,7 @@
   header{background:var(--navy);color:#fff;padding:22px 18px 18px}
   header h1{margin:0 0 6px;font-size:21px;letter-spacing:.2px}
   header p{margin:0;color:#c9d2df;font-size:14.5px}
-  main{max-width:640px;margin:0 auto;padding:8px 14px 120px}
+  main{max-width:640px;margin:0 auto;padding:8px 14px 20px}
   .how{background:var(--blue-soft);border-radius:10px;padding:12px 14px;margin:14px 0 6px;font-size:14.5px}
   h2{font-size:15px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:26px 2px 8px}
   .q{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px;margin:10px 0}
@@ -25,8 +25,9 @@
   .opts input:checked+span{background:var(--blue);border-color:var(--blue);color:#fff}
   .opts input:focus-visible+span{outline:3px solid #9db5f5;outline-offset:2px}
   textarea{width:100%;min-height:70px;border:1.5px solid var(--line);border-radius:10px;padding:10px;font:inherit}
-  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
-  .bar div{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:12px}
+  .bar{max-width:640px;margin:0 auto;padding:6px 14px 110px}
+  .bar div{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+  .count{text-align:center}
   .bar button{flex:1;background:var(--blue);color:#fff;border:0;border-radius:10px;padding:14px;font:700 16px inherit;cursor:pointer}
   .bar button:disabled{opacity:.6}
   .count{font-size:14px;color:var(--muted);white-space:nowrap}
@@ -173,7 +174,7 @@
   <p class="err" id="err" hidden></p>
 </main>
 <div class="done" id="done"><h2>Thanks, Pete. That's sent.</h2><p>Jack has your answers.</p></div>
-<div class="bar" id="bar"><div><span class="count" id="count">0 of 19 answered</span><button type="button" id="send">Send answers</button></div></div>
+<div class="bar" id="bar"><div><span class="count" id="count">0 answered</span><button type="button" id="send">Send answers</button></div></div>
 <script>
   const f=document.getElementById('f'),names=[...new Set([...f.querySelectorAll('input[type=radio]')].map(i=>i.name))];
   const upd=()=>{const n=names.filter(nm=>f.querySelector(`input[name="${CSS.escape(nm)}"]:checked`)).length;document.getElementById('count').textContent=`${n} of ${names.length} answered`;};
