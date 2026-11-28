@@ -2,6 +2,9 @@
 # and runs the functions in netlify/functions (checkout, Stripe webhook, GoCardless webhook) under /api/.
 [build]
   command = "node netlify/build_core.mjs"
+  # Only deploy when the payment server itself changes. Each production deploy costs 15 of the free plan's 300 monthly credits,
+  # and the server reads the gate builder live from GitHub Pages, so builder updates don't need a deploy.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- netlify netlify.toml package.json"
   publish = "netlify/site"
   functions = "netlify/functions"
 
