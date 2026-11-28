@@ -46,7 +46,7 @@ export default async (req)=>{
     if(method==='card'){
       const meta={ref,method,tot:String(P.tot),name:cust.name,phone:cust.phone,postcode:cust.postcode,discount:P.disc||'',salesperson:P.sale?P.sale.rep:''};
       chunks(packCfg(cfg),500).forEach((s,i)=>{meta['cfg_'+i]=s;});   // the gate's setup travels with the payment too
-      const s=await stripe('checkout/sessions',{mode:'payment',payment_method_types:['card'],client_reference_id:ref,customer_email:cust.email,
+      const s=await stripe('checkout/sessions',{mode:'payment',allowed_payment_method_types:['card'],client_reference_id:ref,customer_email:cust.email,
         line_items:[{quantity:1,price_data:{currency:'gbp',unit_amount:pence,product_data:{name:`Striking Iron gate order ${ref}`,description:gate}}}],
         payment_intent_data:{description:`Striking Iron order ${ref}`,metadata:{ref}},metadata:meta,
         success_url:`${back}${join}paid=${ref}&m=card`,cancel_url:`${back}${join}unpaid=${ref}`},ref);

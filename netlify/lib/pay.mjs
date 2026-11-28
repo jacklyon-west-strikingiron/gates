@@ -27,11 +27,12 @@ export const unpackCfg=s=>JSON.parse(zlib.inflateRawSync(Buffer.from(s,'base64')
 export const chunks=(s,n)=>{const out=[];for(let i=0;i<s.length;i+=n)out.push(s.slice(i,i+n));return out;};
 
 // ---- Stripe (cards). Checkout Session for the exact amount, card only (Apple Pay and Google Pay come under card).
+// The API version is fixed so a Stripe update can't change how our calls behave (2026-09-30 replaced payment_method_types with allowed_payment_method_types).
 function form(obj,prefix,out=[]){for(const[k,v]of Object.entries(obj)){if(v===undefined||v===null)continue;const key=prefix?`${prefix}[${k}]`:k;
   if(typeof v==='object')form(v,key,out);else out.push(encodeURIComponent(key)+'='+encodeURIComponent(String(v)));}return out;}
 export async function stripe(path,params,idem){const key=(process.env.STRIPE_SECRET_KEY||'').trim();if(!key)throw new Error('STRIPE_SECRET_KEY is not set');
   if(!/^(sk|rk)_(test|live)_[A-Za-z0-9]{20,}$/.test(key))throw new Error('STRIPE_SECRET_KEY looks wrong: it should be one long unbroken line starting sk_test_ or sk_live_ (a shortened copy with dots in it won\'t work)');
-  const r=await fetch('https://api.stripe.com/v1/'+path,{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/x-www-form-urlencoded',...(idem?{'Idempotency-Key':idem}:{})},body:form(params).join('&')});
+  const r=await fetch('https://api.stripe.com/v1/'+path,{method:'POST',headers:{Authorization:'Bearer '+key,'Stripe-Version':'2026-09-30.endive','Content-Type':'application/x-www-form-urlencoded',...(idem?{'Idempotency-Key':idem}:{})},body:form(params).join('&')});
   const j=await r.json();if(!r.ok)throw new Error('Stripe: '+((j.error&&j.error.message)||r.status));return j;}
 export const stripeLive=()=>/^(sk|rk)_live_/.test((process.env.STRIPE_SECRET_KEY||'').trim());
 
