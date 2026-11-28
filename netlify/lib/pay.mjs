@@ -29,10 +29,11 @@ export const chunks=(s,n)=>{const out=[];for(let i=0;i<s.length;i+=n)out.push(s.
 // ---- Stripe (cards). Checkout Session for the exact amount, card only (Apple Pay and Google Pay come under card).
 function form(obj,prefix,out=[]){for(const[k,v]of Object.entries(obj)){if(v===undefined||v===null)continue;const key=prefix?`${prefix}[${k}]`:k;
   if(typeof v==='object')form(v,key,out);else out.push(encodeURIComponent(key)+'='+encodeURIComponent(String(v)));}return out;}
-export async function stripe(path,params,idem){const key=process.env.STRIPE_SECRET_KEY;if(!key)throw new Error('STRIPE_SECRET_KEY is not set');
+export async function stripe(path,params,idem){const key=(process.env.STRIPE_SECRET_KEY||'').trim();if(!key)throw new Error('STRIPE_SECRET_KEY is not set');
+  if(!/^(sk|rk)_(test|live)_[A-Za-z0-9]{20,}$/.test(key))throw new Error('STRIPE_SECRET_KEY looks wrong: it should be one long unbroken line starting sk_test_ or sk_live_ (a shortened copy with dots in it won\'t work)');
   const r=await fetch('https://api.stripe.com/v1/'+path,{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/x-www-form-urlencoded',...(idem?{'Idempotency-Key':idem}:{})},body:form(params).join('&')});
   const j=await r.json();if(!r.ok)throw new Error('Stripe: '+((j.error&&j.error.message)||r.status));return j;}
-export const stripeLive=()=>/^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY||'');
+export const stripeLive=()=>/^(sk|rk)_live_/.test((process.env.STRIPE_SECRET_KEY||'').trim());
 
 // Stripe-Signature: t=<time>,v1=<hex HMAC-SHA256 of "t.body">; refused if more than 5 minutes old
 export function stripeSigOk(body,header,secret){if(!header||!secret)return false;const parts=Object.fromEntries(header.split(',').map(x=>x.split('=')).map(([k,...v])=>[k,v.join('=')]));
@@ -41,7 +42,8 @@ export function stripeSigOk(body,header,secret){if(!header||!secret)return false
   return sigs.some(s=>s.length===want.length&&crypto.timingSafeEqual(Buffer.from(s),Buffer.from(want)));}
 
 // ---- GoCardless (Pay by bank: Instant Bank Pay through a Billing Request). Sandbox or live is told apart by the access token.
-export async function gocardless(path,body,idem){const tok=process.env.GOCARDLESS_ACCESS_TOKEN;if(!tok)throw new Error('GOCARDLESS_ACCESS_TOKEN is not set');
+export async function gocardless(path,body,idem){const tok=(process.env.GOCARDLESS_ACCESS_TOKEN||'').trim();if(!tok)throw new Error('GOCARDLESS_ACCESS_TOKEN is not set');
+  if(!/^(sandbox|live)_[A-Za-z0-9_-]{20,}$/.test(tok))throw new Error('GOCARDLESS_ACCESS_TOKEN looks wrong: it should be one long unbroken line starting sandbox_ or live_');
   const base=tok.startsWith('live_')?'https://api.gocardless.com':'https://api-sandbox.gocardless.com';
   const r=await fetch(base+'/'+path,{method:'POST',headers:{Authorization:'Bearer '+tok,'GoCardless-Version':'2015-07-06','Content-Type':'application/json',Accept:'application/json',...(idem?{'Idempotency-Key':idem}:{})},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error('GoCardless: '+((j.error&&(j.error.message+(j.error.errors?' '+j.error.errors.map(e=>e.field+' '+e.message).join('; '):'')))||r.status));return j;}
