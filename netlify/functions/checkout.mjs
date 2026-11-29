@@ -1,5 +1,6 @@
 // POST /api/checkout — the gate builder's "Pay by bank" and "Pay by card" buttons.
-// Live Stripe keys and webhook in place from 29 Nov 2026 (restricted key: full access except sensitive operations).
+// Live Stripe keys and webhook in place from 29 Nov 2026 (restricted key: full access except sensitive operations), both on the
+// Striking Iron Fabrications Ltd Stripe account (acct_1UcP7K2mWxPXFEHB), not West Group's.
 // 1. Reprice the gate on the server with the builder's own code (delivery from the postcode, looked up here).
 // 2. Refuse if anything is unpriced, or if the price differs from the one the customer was shown.
 // 3. Save the order, then open a GoCardless Instant Bank Pay page or a Stripe Checkout page for exactly that amount.
