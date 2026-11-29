@@ -7,7 +7,10 @@ import {gcSigOk,getOrder,saveOrder,updateOrder,markPaid} from '../lib/pay.mjs';
 export default async (req)=>{
   if(req.method!=='POST')return new Response('POST only',{status:405});
   const body=await req.text();
-  if(!gcSigOk(body,req.headers.get('webhook-signature'),process.env.GOCARDLESS_WEBHOOK_SECRET))return new Response('bad signature',{status:498});
+  if(!gcSigOk(body,req.headers.get('webhook-signature'),(process.env.GOCARDLESS_WEBHOOK_SECRET||'').trim())){
+    // never logs the secret itself, only whether it's there, so a wrong paste shows up in the log
+    console.warn('gocardless webhook refused: signature does not match. Secret set:',!!process.env.GOCARDLESS_WEBHOOK_SECRET,'length',(process.env.GOCARDLESS_WEBHOOK_SECRET||'').trim().length,'signature header:',!!req.headers.get('webhook-signature'));
+    return new Response('bad signature',{status:498});}
   let failed=false;
   for(const ev of (JSON.parse(body).events||[])){const L=ev.links||{};
     console.log('gocardless event',ev.id,ev.resource_type,ev.action,JSON.stringify(L));   // so each bank payment's progress shows in the function log

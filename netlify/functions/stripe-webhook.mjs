@@ -5,7 +5,9 @@ import {stripeSigOk,getOrder,saveOrder,updateOrder,unpackCfg,markPaid} from '../
 export default async (req)=>{
   if(req.method!=='POST')return new Response('POST only',{status:405});
   const body=await req.text();
-  if(!stripeSigOk(body,req.headers.get('stripe-signature'),process.env.STRIPE_WEBHOOK_SECRET))return new Response('bad signature',{status:400});
+  if(!stripeSigOk(body,req.headers.get('stripe-signature'),(process.env.STRIPE_WEBHOOK_SECRET||'').trim())){
+    console.warn('stripe webhook refused: signature does not match. Secret set:',!!process.env.STRIPE_WEBHOOK_SECRET,'starts whsec_:',(process.env.STRIPE_WEBHOOK_SECRET||'').trim().startsWith('whsec_'));
+    return new Response('bad signature',{status:400});}
   const ev=JSON.parse(body),s=ev.data&&ev.data.object||{},m=s.metadata||{},ref=m.ref||s.client_reference_id;
   if(!ref)return new Response('ok');
   if(['checkout.session.completed','checkout.session.async_payment_succeeded'].includes(ev.type)&&s.payment_status==='paid'){
