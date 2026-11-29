@@ -2,7 +2,7 @@
 // Set up in GoCardless: Developers > Webhook endpoints > create, URL https://<site>/api/gocardless-webhook. Its secret goes in GOCARDLESS_WEBHOOK_SECRET.
 // billing request fulfilled = the customer approved it in their bank; payment confirmed = the money has been collected.
 // Live GoCardless token (re-made 29 Nov 2026 after the first paste was incomplete) and webhook (Striking Iron Fabrications Ltd), live from
-// 29 Nov 2026, after two sandbox bank payments worked end to end.
+// 29 Nov 2026, after two sandbox bank payments worked end to end. Webhook secret regenerated 29 Nov (earlier pastes were incomplete).
 import {gcSigOk,getOrder,saveOrder,updateOrder,markPaid} from '../lib/pay.mjs';
 export default async (req)=>{
   if(req.method!=='POST')return new Response('POST only',{status:405});
