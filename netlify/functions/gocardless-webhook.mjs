@@ -9,11 +9,12 @@ export default async (req)=>{
   if(!gcSigOk(body,req.headers.get('webhook-signature'),process.env.GOCARDLESS_WEBHOOK_SECRET))return new Response('bad signature',{status:498});
   let failed=false;
   for(const ev of (JSON.parse(body).events||[])){const L=ev.links||{};
-    if(ev.resource_type==='billing_requests'){const map=L.billing_request&&await getOrder('gc-br-'+L.billing_request);if(!map)continue;
+    console.log('gocardless event',ev.id,ev.resource_type,ev.action,JSON.stringify(L));   // so each bank payment's progress shows in the function log
+    if(ev.resource_type==='billing_requests'){const map=L.billing_request&&await getOrder('gc-br-'+L.billing_request);if(!map){console.log('  no order for billing request',L.billing_request);continue;}
       if(ev.action==='fulfilled'){if(L.payment_request_payment)await saveOrder('gc-pay-'+L.payment_request_payment,{ref:map.ref});
         await updateOrder(map.ref,{status:'bank payment approved',gcPayment:L.payment_request_payment||null});}
       else if(['cancelled','failed'].includes(ev.action))await updateOrder(map.ref,{status:'bank payment '+ev.action});}
-    else if(ev.resource_type==='payments'){const map=L.payment&&await getOrder('gc-pay-'+L.payment);if(!map)continue;
+    else if(ev.resource_type==='payments'){const map=L.payment&&await getOrder('gc-pay-'+L.payment);if(!map){console.log('  no order for payment',L.payment);continue;}
       if(['confirmed','paid_out'].includes(ev.action)){console.log('paid by bank',map.ref,ev.action);
         if(!await markPaid(map.ref,{by:'bank',amount:null,id:L.payment},{gcEvent:ev.action}))failed=true;
       }else if(['failed','cancelled','charged_back'].includes(ev.action))await updateOrder(map.ref,{status:'bank payment '+ev.action});}}
