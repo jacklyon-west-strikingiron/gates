@@ -10,3 +10,7 @@
 
 [functions]
   node_bundler = "esbuild"
+
+# workshop drawings: headless Chromium for PDFs (downloaded from the Sparticuz GitHub release at first run, see netlify/lib/pdf.mjs)
+[functions."workshop-print-background"]
+  external_node_modules = ["@sparticuz/chromium-min"]

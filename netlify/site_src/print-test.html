@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Workshop printer test</title>
+<style>body{font:17px/1.5 Arial,sans-serif;max-width:520px;margin:40px auto;padding:0 18px;color:#17212b}h1{font:700 24px Georgia,serif;color:#1b2f5e}
+button{font:700 18px Arial;background:#1b2f5e;color:#fff;border:0;border-radius:8px;padding:14px 22px;width:100%}button:disabled{opacity:.5}
+#m{margin-top:16px;padding:12px;border-radius:8px;background:#eef2f7;display:none}</style></head><body>
+<h1>Workshop printer test</h1>
+<p>This sends a sample workshop drawing (a 3.5 m pair of gates with motors) to the workshop printer, the same way a paid order will.</p>
+<p>It takes up to a minute to come out. One test every 10 minutes.</p>
+<button id="b">Print a sample drawing</button><div id="m"></div>
+<script>
+document.getElementById('b').onclick=async function(){this.disabled=true;const m=document.getElementById('m');m.style.display='block';m.textContent='Sending…';
+  try{const r=await fetch('/.netlify/functions/workshop-print-background',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sample:true})});
+    m.textContent=r.status===202?'Sent. Check the printer in about a minute. If nothing comes out, tell Claude.':'The server answered '+r.status+'. Tell Claude.';}
+  catch(e){m.textContent='Could not reach the server. Check your internet and try again.';this.disabled=false;}};
+</script></body></html>

@@ -81,6 +81,20 @@ export async function sendOrderEmail(o,paid){
 export async function markPaid(ref,paid,extra,fallback){const was=await getOrder(ref)||fallback;if(!was)return true;
   const change={status:'paid',paidBy:paid.by,paid:paid.amount,paymentId:paid.id,...(extra||{})};
   const o=await updateOrder(ref,change)||{...was,...change};
+  if(!o.printQueued&&await queuePrint(ref))await updateOrder(ref,{printQueued:new Date().toISOString()});
   if(o.emailed)return true;
   try{await sendOrderEmail(o,paid);await updateOrder(ref,{emailed:new Date().toISOString()});console.log('order email sent',ref);return true;}
   catch(e){console.error('order email failed',ref,e.message);return false;}}
+
+// ---- Workshop drawing (Jack, 30 Nov 2026): every paid order's drawing is made into a PDF and emailed to the workshop printer
+// (Epson Email Print, PRINTER_EMAIL in Netlify) by the workshop-print-background function, which can take a minute without
+// holding up the payment webhook. Only this server can start it: the request carries a signature made with a server-only key.
+const printKey=()=>(process.env.PRINT_KEY||process.env.STRIPE_WEBHOOK_SECRET||'').trim();
+export const printSig=ref=>crypto.createHmac('sha256','workshop-print:'+printKey()).update(String(ref)).digest('hex');
+export function printSigOk(ref,sig){if(!printKey()||!sig)return false;const a=Buffer.from(printSig(ref)),b=Buffer.from(String(sig));return a.length===b.length&&crypto.timingSafeEqual(a,b);}
+export async function queuePrint(ref){
+  if(!(process.env.PRINTER_EMAIL||'').trim()){console.log('no PRINTER_EMAIL set, drawing not printed',ref);return false;}
+  try{const r=await fetch(SITE()+'/.netlify/functions/workshop-print-background',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ref,sig:printSig(ref)}),signal:AbortSignal.timeout(8000)});
+    console.log('workshop drawing queued',ref,r.status);return r.status>=200&&r.status<300;}
+  catch(e){console.error('workshop drawing not queued',ref,e.message);return false;}}
