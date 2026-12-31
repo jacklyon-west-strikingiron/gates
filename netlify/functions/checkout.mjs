@@ -1,4 +1,5 @@
-// POST /api/checkout — the gate builder's "Pay by bank" and "Pay by card" buttons.
+// POST /api/checkout — the gate builder's "Pay by bank", "Pay by card" and "Pay with Klarna" buttons.
+// Klarna goes through the same Stripe account (Jack, 31 Dec 2026), on orders up to KLARNA_MAX. It must also be switched on in Stripe: Settings > Payments > Payment methods.
 // Live Stripe keys and webhook in place from 29 Nov 2026 (restricted key: full access except sensitive operations), both on the
 // Striking Iron Fabrications Ltd Stripe account (acct_1UcP7K2mWxPXFEHB), not West Group's.
 // 1. Reprice the gate on the server with the builder's own code (delivery from the postcode, looked up here).
@@ -11,6 +12,7 @@ const clean=(v,n)=>String(v==null?'':v).replace(/[\u0000-\u001f<>]/g,' ').trim()
 const pc=v=>String(v||'').replace(/\s/g,'').toUpperCase();
 const gbp=v=>'£'+Number(v).toLocaleString('en-GB');
 const TEL='0141 473 7656';
+const KLARNA_MAX=8000;   // Klarna's UK limit through Stripe, in pounds; the page hides the button above it too
 
 export default async (req)=>{
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers:CORS});
@@ -18,7 +20,7 @@ export default async (req)=>{
   const raw=await req.text();if(raw.length>40000)return reply(413,{error:'That order is too big to send.'});
   let b;try{b=JSON.parse(raw);}catch(e){return reply(400,{error:'Bad request.'});}
   if(b&&b.warm){try{await warm();}catch(e){}return reply(200,{ok:true});}   // sent when the customer opens the pay form, so the pricing is loaded by the time they pay
-  const method=b.method==='bank'?'bank':b.method==='card'?'card':null;
+  const method=b.method==='bank'?'bank':['card','klarna'].includes(b.method)?b.method:null;
   const cfg=b.cfg&&typeof b.cfg==='object'&&!Array.isArray(b.cfg)?b.cfg:null;
   const c=b.customer||{};
   const cust={name:clean(c.name,100),email:clean(c.email,150),phone:clean(c.phone,30),addr1:clean(c.addr1,150),addr2:clean(c.addr2,150),town:clean(c.town,80),postcode:clean(c.postcode,10).toUpperCase()};
@@ -34,10 +36,11 @@ export default async (req)=>{
     return reply(400,{error:`Before you can pay, we need a price for everything. ${what}.`,tot:P.tot});}
   if(P.tot!==Math.round(+b.tot))return reply(409,{error:`Your price has changed to ${gbp(P.tot)} since the page loaded. Please check it and press pay again.`,tot:P.tot});
   if(!(P.tot>0))return reply(400,{error:'There is nothing to pay.'});
+  if(method==='klarna'&&P.tot>KLARNA_MAX)return reply(400,{error:`Klarna is only available on orders up to ${gbp(KLARNA_MAX)}. Please pay by bank or card.`,tot:P.tot});
   const pence=Math.round(P.tot*100);
 
   // 3: save the order, then open the payment page
-  const ref=newRef(),live=method==='card'?stripeLive():(process.env.GOCARDLESS_ACCESS_TOKEN||'').startsWith('live_');
+  const ref=newRef(),live=method!=='bank'?stripeLive():(process.env.GOCARDLESS_ACCESS_TOKEN||'').startsWith('live_');
   const summary=Array.isArray(b.summary)?b.summary.slice(0,40).map(r=>[clean(r&&r[0],60),clean(r&&r[1],240)]):[];
   const order={ref,created:new Date().toISOString(),status:'awaiting payment',method,live,tot:P.tot,lines:P.lines,discount:P.disc,sale:P.sale,
     delivery:P.deliv?{zone:P.deliv.zone,area:P.deliv.area,outcode:P.deliv.out}:null,customer:cust,summary,cfg};
@@ -45,13 +48,13 @@ export default async (req)=>{
   const back=PAGE_URL(),join=back.includes('?')?'&':'?';
   const gate=summary.slice(0,6).map(([k,v])=>`${k}: ${v}`).join('; ').slice(0,480)||'Made-to-order gate';
   try{
-    if(method==='card'){
+    if(method!=='bank'){
       const meta={ref,method,tot:String(P.tot),name:cust.name,phone:cust.phone,address:[cust.addr1,cust.addr2,cust.town].filter(Boolean).join(', ').slice(0,490),postcode:cust.postcode,discount:P.disc||'',salesperson:P.sale?P.sale.rep:'',gate:gate.slice(0,490),price:P.lines.map(([k,v])=>`${k}: ${typeof v==='number'?'£'+v:v}`).join('; ').slice(0,490)};
       chunks(packCfg(cfg),500).forEach((s,i)=>{meta['cfg_'+i]=s;});   // the gate's setup travels with the payment too
-      const s=await stripe('checkout/sessions',{mode:'payment',allowed_payment_method_types:['card'],client_reference_id:ref,customer_email:cust.email,
+      const s=await stripe('checkout/sessions',{mode:'payment',allowed_payment_method_types:[method],client_reference_id:ref,customer_email:cust.email,
         line_items:[{quantity:1,price_data:{currency:'gbp',unit_amount:pence,product_data:{name:`Striking Iron gate order ${ref}`,description:gate}}}],
         payment_intent_data:{description:`Striking Iron order ${ref}`,metadata:{ref}},metadata:meta,
-        success_url:`${back}${join}paid=${ref}&m=card`,cancel_url:`${back}${join}unpaid=${ref}`},ref);
+        success_url:`${back}${join}paid=${ref}&m=${method}`,cancel_url:`${back}${join}unpaid=${ref}`},ref);
       await saveOrder(ref,{...order,stripe:{session:s.id}});
       return reply(200,{url:s.url,ref,tot:P.tot});}
     // Pay by bank

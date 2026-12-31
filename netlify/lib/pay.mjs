@@ -26,7 +26,7 @@ export const packCfg=cfg=>zlib.deflateRawSync(JSON.stringify(cfg),{level:9}).toS
 export const unpackCfg=s=>JSON.parse(zlib.inflateRawSync(Buffer.from(s,'base64')).toString('utf8'));
 export const chunks=(s,n)=>{const out=[];for(let i=0;i<s.length;i+=n)out.push(s.slice(i,i+n));return out;};
 
-// ---- Stripe (cards). Checkout Session for the exact amount, card only (Apple Pay and Google Pay come under card).
+// ---- Stripe (cards and Klarna). Checkout Session for the exact amount, for the one method the customer picked (Apple Pay and Google Pay come under card).
 // The API version is fixed (2026-10-28.endive, the account's version and the webhook's) so a Stripe update can't change how our calls behave (2026-09-30 replaced payment_method_types with allowed_payment_method_types).
 function form(obj,prefix,out=[]){for(const[k,v]of Object.entries(obj)){if(v===undefined||v===null)continue;const key=prefix?`${prefix}[${k}]`:k;
   if(typeof v==='object')form(v,key,out);else out.push(encodeURIComponent(key)+'='+encodeURIComponent(String(v)));}return out;}
@@ -61,7 +61,7 @@ const money=v=>(v<0?'−£':'£')+Math.abs(Number(v)).toLocaleString('en-GB',{mi
 export function orderEmail(o,paid){const c=o.customer||{},s=o.sale;
   const f={subject:`Paid order ${o.ref}: ${money(paid.amount!=null?paid.amount:o.tot)}${o.live?'':' (TEST)'} – ${c.name||''}`,
     Reference:o.ref,Paid:money(paid.amount!=null?paid.amount:o.tot)+' inc VAT',
-    'Paid by':paid.by==='bank'?'Bank (GoCardless Instant Bank Pay)':'Card (Stripe)','Test or live':o.live?'LIVE – real money':'TEST – no real money',
+    'Paid by':paid.by==='bank'?'Bank (GoCardless Instant Bank Pay)':paid.by==='klarna'?'Klarna (through Stripe)':'Card (Stripe)','Test or live':o.live?'LIVE – real money':'TEST – no real money',
     Name:c.name||'',Email:c.email||'',Phone:c.phone||'',Address:[c.addr1,c.addr2,c.town].filter(Boolean).join(', '),Postcode:c.postcode||'',
     Gate:(o.summary||[]).map(([k,v])=>`${k}: ${v}`).join('\n')||'(no summary)',
     Price:(o.lines||[]).map(([k,v])=>`${k}: ${typeof v==='number'?(v===0?'Free':money(v)):v}`).join('\n')+`\nTotal: ${money(o.tot)} inc VAT`,
