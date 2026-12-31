@@ -4,7 +4,8 @@
   command = "node netlify/build_core.mjs"
   # Only deploy when the payment server itself changes. Each production deploy costs 15 of the free plan's 300 monthly credits,
   # and the server reads the gate builder live from GitHub Pages, so builder updates don't need a deploy.
-  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- netlify netlify.toml package.json"
+  # When Netlify's build cache has expired, CACHED_COMMIT_REF is the same as COMMIT_REF, which would skip every deploy: compare with the commit before instead.
+  ignore = "B=$CACHED_COMMIT_REF; if [ -z \"$B\" ] || [ \"$B\" = \"$COMMIT_REF\" ]; then B=$COMMIT_REF^; fi; git diff --quiet $B $COMMIT_REF -- netlify netlify.toml package.json"
   publish = "netlify/site"
   functions = "netlify/functions"
 
