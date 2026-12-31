@@ -3,12 +3,15 @@
 // Data (customer prices only) comes from shop/prices.json. No supplier prices in here: this repo is public.
 export const JAN10_ENDS=Date.UTC(2027,1,1);   // 10% off the whole order, delivery included, to the end of 31 January 2027 (Jack, 31 Dec 2026)
 export const RUNS_MAX=4;                      // more big items than this: we price delivery by phone, it's a full lorry
-export function shopPrice(D,i,o={}){
-  const n=(v,d)=>Number.isInteger(v)?v:d,other=o.ral&&!D.std.includes(o.ral);
-  if(i.cat==='benches'){const b=D.bench[i.id.slice(6)],s=n(o.size,1);return b.p[s]+(other?b.o[s]:0)+(o.galv?b.g[s]:0)+(o.fix===1?b.b[s]:o.fix===2?b.c[s]:0)+(o.plate?D.plate:0);}
+export const FIN={b:'Bare steel',p:'Powder coated',g:'Galvanised',gp:'Galvanised and powder coated'};
+const finOf=(i,o)=>o.fin||(i.finish==='any'?'b':o.galv?'gp':'p');   // baskets saved before finishes were added have galv instead
+export function shopPrice(D,i,o={},q=1){
+  const n=(v,d)=>Number.isInteger(v)?v:d,fin=finOf(i,o),other=fin.includes('p')&&o.ral&&!D.std.includes(o.ral);
+  if(i.cat==='benches'){const b=D.bench[i.id.slice(6)],s=n(o.size,1);return(fin==='g'?b.z[s]:b.p[s]+(other?b.o[s]:0)+(fin==='gp'?b.g[s]:0))+(o.fix===1?b.b[s]:o.fix===2?b.c[s]:0)+(o.plate?D.plate:0);}
+  if(i.ft&&fin!=='b')return i.ft[fin+(other?'o':'')][n(o.opt,i.def)][Math.min(Math.max(q,1),10)-1];   // coating set-up is shared across the quantity
   if(i.tab)return i.tab[n(o.opt,i.def)];
   if(i.bp)return i.bp[o.fix||0][n(o.t,4)][n(o.h,4)];
-  if(i.lp){const w=n(o.w,2),h=n(o.h,1);return i.lp[w][h]+(other?i.lo[w][h]:0)+(o.galv?i.lg[w][h]:0);}
+  if(i.lp){const w=n(o.w,2),h=n(o.h,1);return fin==='g'?i.lz[w][h]:i.lp[w][h]+(other?i.lo[w][h]:0)+(fin==='gp'?i.lg[w][h]:0);}
   return i.price||null;}
 export function shopNote(D,i,o={}){const t=[];
   if(i.wild)return o.design||'';
@@ -16,7 +19,7 @@ export function shopNote(D,i,o={}){const t=[];
   if(i.opts)t.push(i.opts[o.opt]+(i.bi||/high$/.test(i.opts[o.opt])?'':' mm'));
   if(i.heights)t.push(i.heights[o.h]+' mm high',i.thick[o.t],o.fix?'Bolt down':'Concrete in');
   if(i.lp)t.push(i.W[o.w]+' wide × '+i.H[o.h]+' high');
-  if(i.finish==='powder'){t.push('RAL '+o.ral);if(o.galv)t.push('Galvanised first');}
+  if(i.finish==='powder'||i.finish==='any')t.push(FIN[finOf(i,o)]+(o.ral?' RAL '+o.ral:''));
   if(o.plate)t.push('Memorial plate: '+(o.words||'wording to follow'));
   return t.join(' · ');}
 // a basket line that can really be ordered? Returns the line with our own price, or null
@@ -27,11 +30,12 @@ export function shopLine(D,b){const i=D.items[b&&b.id];if(!i||!b.o||typeof b.o!=
   if(i.tab&&!ok(o.opt,i.tab.length))return null;
   if(i.bp&&!(ok(o.h,i.heights.length)&&ok(o.t,i.thick.length)&&ok(o.fix,2)))return null;
   if(i.lp&&!(ok(o.w,i.W.length)&&ok(o.h,i.H.length)))return null;
-  if(i.finish==='powder'&&!/^\d{4}$/.test(o.ral||''))return null;
+  if(i.finish==='powder'||i.finish==='any'){o.fin=finOf(i,o);delete o.galv;if(!(i.finish==='any'?['b','p','g','gp']:['p','g','gp']).includes(o.fin))return null;
+    if(!o.fin.includes('p'))delete o.ral;else if(!/^\d{4}$/.test(o.ral||''))return null;}else{delete o.fin;delete o.ral;}
   if(i.designs&&!i.designs.includes(o.design))return null;
   if(!i.designs)delete o.design;if(i.cat!=='benches')delete o.plate;
   o.words=String(o.words||'').replace(/[\u0000-\u001f<>]/g,' ').trim().slice(0,120);
-  const price=shopPrice(D,i,o);return price>0?{id:i.id,name:i.tier?`${i.name}, ${i.tier}`:i.name,qty:q,price,note:shopNote(D,i,o),o,i}:null;}
+  const price=shopPrice(D,i,o,q);return price>0?{id:i.id,name:i.tier?`${i.name}, ${i.tier}`:i.name,qty:q,price,note:shopNote(D,i,o),o,i}:null;}
 
 // ---- delivery: the same areas and rates as the gate builder. Free within 5 miles of the workshop, our own van within 20 miles of
 // Glasgow or Edinburgh, a courier anywhere else.
