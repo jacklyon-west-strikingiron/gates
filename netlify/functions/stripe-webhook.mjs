@@ -15,7 +15,7 @@ export default async (req)=>{
     // what travelled with the payment, in case the order store missed the order
     let cfg=null;try{const k=Object.keys(m).filter(k=>/^cfg_\d+$/.test(k)).sort((a,b)=>+a.slice(4)-+b.slice(4));if(k.length)cfg=unpackCfg(k.map(x=>m[x]).join(''));}catch(e){}
     const fb={ref,created:new Date().toISOString(),method:by,tot:+m.tot,live:!!ev.livemode,customer:{name:m.name,email:s.customer_details&&s.customer_details.email,phone:m.phone,addr1:m.address,postcode:m.postcode},
-      discount:m.discount,summary:[['Gate (from the Stripe payment)',m.gate||'']],lines:m.price?[['Lines (from the Stripe payment)',m.price]]:[],cfg,rebuiltFromStripe:true};
+      ...(m.kind==='shop'?{kind:'shop'}:{}),discount:m.discount,summary:[[(m.kind==='shop'?'Items':'Gate')+' (from the Stripe payment)',m.gate||'']],lines:m.price?[['Lines (from the Stripe payment)',m.price]]:[],cfg,rebuiltFromStripe:true};
     if(!await getOrder(ref))await saveOrder(ref,fb);
     console.log('paid by',by,ref);
     // mark it paid and email the office (once); if the email fails, answer 500 so Stripe sends the event again later

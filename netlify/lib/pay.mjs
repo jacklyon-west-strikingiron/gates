@@ -57,9 +57,9 @@ export function gcSigOk(body,header,secret){if(!header||!secret)return false;con
 // Sent once per order; if it fails the webhook answers 500, so Stripe or GoCardless tries again later.
 export const SITE=()=>process.env.URL||'https://strikingiron-pay.netlify.app';
 export const ORDER_FIELDS=['subject','Reference','Paid','Paid by','Test or live','Name','Email','Phone','Address','Postcode','Gate','Price','Salesperson','Commission','Workshop notes','Payment ID','Design code'];
-const money=v=>(v<0?'−£':'£')+Math.abs(Number(v)).toLocaleString('en-GB',{minimumFractionDigits:0,maximumFractionDigits:2});
+const money=v=>(v<0?'−£':'£')+Math.abs(Number(v)).toLocaleString('en-GB',{minimumFractionDigits:Number(v)%1?2:0,maximumFractionDigits:2});
 export function orderEmail(o,paid){const c=o.customer||{},s=o.sale;
-  const f={subject:`Paid order ${o.ref}: ${money(paid.amount!=null?paid.amount:o.tot)}${o.live?'':' (TEST)'} – ${c.name||''}`,
+  const f={subject:`Paid ${o.kind==='shop'?'SHOP ':''}order ${o.ref}: ${money(paid.amount!=null?paid.amount:o.tot)}${o.live?'':' (TEST)'} – ${c.name||''}`,
     Reference:o.ref,Paid:money(paid.amount!=null?paid.amount:o.tot)+' inc VAT',
     'Paid by':paid.by==='bank'?'Bank (GoCardless Instant Bank Pay)':paid.by==='klarna'?'Klarna (through Stripe)':'Card (Stripe)','Test or live':o.live?'LIVE – real money':'TEST – no real money',
     Name:c.name||'',Email:c.email||'',Phone:c.phone||'',Address:[c.addr1,c.addr2,c.town].filter(Boolean).join(', '),Postcode:c.postcode||'',
@@ -68,7 +68,7 @@ export function orderEmail(o,paid){const c=o.customer||{},s=o.sale;
     Salesperson:s?`${s.repName} (code ${s.code})`:(o.discount?`code ${o.discount}`:'none'),
     Commission:s?`${Math.round(s.rate*100)}% of ${money(s.base)} ex VAT = ${money(s.amount)}`:'none',
     'Workshop notes':(o.cfg&&o.cfg.notes)||'none','Payment ID':paid.id||'',
-    'Design code':o.cfg?JSON.stringify(o.cfg):'(not kept: see the Stripe payment)'};
+    'Design code':o.cfg?JSON.stringify(o.cfg):o.kind==='shop'?'Online shop order, no gate design':'(not kept: see the Stripe payment)'};
   return f;}
 export async function sendOrderEmail(o,paid){
   const f=orderEmail(o,paid),body=new URLSearchParams({'form-name':'order','bot-field':''});
@@ -81,7 +81,7 @@ export async function sendOrderEmail(o,paid){
 export async function markPaid(ref,paid,extra,fallback){const was=await getOrder(ref)||fallback;if(!was)return true;
   const change={status:'paid',paidBy:paid.by,paid:paid.amount,paymentId:paid.id,...(extra||{})};
   const o=await updateOrder(ref,change)||{...was,...change};
-  if(!o.printQueued&&await queuePrint(ref))await updateOrder(ref,{printQueued:new Date().toISOString()});
+  if(o.kind!=='shop'&&!o.printQueued&&await queuePrint(ref))await updateOrder(ref,{printQueued:new Date().toISOString()});
   if(o.emailed)return true;
   try{await sendOrderEmail(o,paid);await updateOrder(ref,{emailed:new Date().toISOString()});console.log('order email sent',ref);return true;}
   catch(e){console.error('order email failed',ref,e.message);return false;}}

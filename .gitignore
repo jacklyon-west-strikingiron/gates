@@ -3,3 +3,4 @@ node_modules/
 netlify/lib/page_script.cjs
 netlify/site/
 netlify/lib/staff_enc.cjs
+netlify/lib/shop_prices.cjs

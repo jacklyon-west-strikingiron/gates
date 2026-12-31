@@ -11,6 +11,9 @@ writeFileSync(new URL('./lib/page_script.cjs',import.meta.url),'module.exports='
 import {existsSync} from 'node:fs';
 const enc=new URL('../staff.enc.json',import.meta.url);
 writeFileSync(new URL('./lib/staff_enc.cjs',import.meta.url),'module.exports='+(existsSync(enc)?readFileSync(enc,'utf8'):'null')+';\n');
+// the shop's customer prices, as a fallback in the same way
+const sp=new URL('../shop/prices.json',import.meta.url);
+writeFileSync(new URL('./lib/shop_prices.cjs',import.meta.url),'module.exports='+(existsSync(sp)?readFileSync(sp,'utf8'):'null')+';\n');
 import {mkdirSync} from 'node:fs';mkdirSync(new URL('./site/',import.meta.url),{recursive:true});
 // the Netlify address isn't for customers: send anyone who lands on it to the real gate builder (a copy here would go out of date)
 writeFileSync(new URL('./site/index.html',import.meta.url),`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Striking Iron gate builder</title>
