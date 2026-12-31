@@ -63,7 +63,7 @@ export function orderEmail(o,paid){const c=o.customer||{},s=o.sale;
     Reference:o.ref,Paid:money(paid.amount!=null?paid.amount:o.tot)+' inc VAT',
     'Paid by':paid.by==='bank'?'Bank (GoCardless Instant Bank Pay)':paid.by==='klarna'?'Klarna (through Stripe)':'Card (Stripe)','Test or live':o.live?'LIVE – real money':'TEST – no real money',
     Name:c.name||'',Email:c.email||'',Phone:c.phone||'',Address:[c.addr1,c.addr2,c.town].filter(Boolean).join(', '),Postcode:c.postcode||'',
-    Gate:(o.summary||[]).map(([k,v])=>`${k}: ${v}`).join('\n')||'(no summary)',
+    Gate:(o.summary||[]).map(([k,v])=>v==='-'?k:`${k}: ${v}`).join('\n')||'(no summary)',
     Price:(o.lines||[]).map(([k,v])=>`${k}: ${typeof v==='number'?(v===0?'Free':money(v)):v}`).join('\n')+`\nTotal: ${money(o.tot)} inc VAT`,
     Salesperson:s?`${s.repName} (code ${s.code})`:(o.discount?`code ${o.discount}`:'none'),
     Commission:s?`${Math.round(s.rate*100)}% of ${money(s.base)} ex VAT = ${money(s.amount)}`:'none',

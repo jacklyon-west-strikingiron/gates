@@ -49,7 +49,7 @@ export default async (req)=>{
     delivery:shop?P.delivery:P.deliv?{zone:P.deliv.zone,area:P.deliv.area,outcode:P.deliv.out}:null,customer:cust,summary,...(shop?{kind:'shop',items:P.items}:{cfg})};
   await saveOrder(ref,order);
   const back=shop?SHOP_URL():PAGE_URL(),join=back.includes('?')?'&':'?';
-  const gate=summary.slice(0,6).map(([k,v])=>`${k}: ${v}`).join('; ').slice(0,480)||'Made-to-order gate',what=shop?'shop':'gate';
+  const gate=summary.slice(0,6).map(([k,v])=>v==='-'?k:`${k}: ${v}`).join('; ').slice(0,480)||'Made-to-order gate',what=shop?'shop':'gate';
   try{
     if(method!=='bank'){
       const meta={ref,method,kind:what,tot:String(P.tot),name:cust.name,phone:cust.phone,address:[cust.addr1,cust.addr2,cust.town].filter(Boolean).join(', ').slice(0,490),postcode:cust.postcode,discount:order.discount||'',salesperson:P.sale?P.sale.rep:'',gate:gate.slice(0,490),price:P.lines.map(([k,v])=>`${k}: ${typeof v==='number'?'£'+v:v}`).join('; ').slice(0,490)};

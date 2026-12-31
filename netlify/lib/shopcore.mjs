@@ -13,7 +13,7 @@ export function shopPrice(D,i,o={}){
 export function shopNote(D,i,o={}){const t=[];
   if(i.wild)return o.design||'';
   if(i.cat==='benches')t.push(i.sizes[o.size],['Freestanding','Bolt down','Concrete in'][o.fix||0]);
-  if(i.opts)t.push(i.opts[o.opt]+' mm');
+  if(i.opts)t.push(i.opts[o.opt]+(i.bi||/high$/.test(i.opts[o.opt])?'':' mm'));
   if(i.heights)t.push(i.heights[o.h]+' mm high',i.thick[o.t],o.fix?'Bolt down':'Concrete in');
   if(i.lp)t.push(i.W[o.w]+' wide × '+i.H[o.h]+' high');
   if(i.finish==='powder'){t.push('RAL '+o.ral);if(o.galv)t.push('Galvanised first');}
@@ -43,6 +43,13 @@ const long=l=>l.i.cat==='benches'?700*(l.o.size+1):l.i.lp?Math.max(l.i.W[l.o.w],
 // at = {lat,lng,district,region,country,out} from postcodes.io. Returns {price,how} or {ask:reason}
 export function shopDelivery(lines,at){
   if(!lines.length)return{price:0,how:''};
+  // bollards are sent separately: £12, or free once there's £400 of them. UK mainland only.
+  const bi=lines.filter(l=>l.i.bi);
+  if(bi.length){const rest=shopDelivery(lines.filter(l=>!l.i.bi),at);if(!at)return{ask:'postcode'};if(rest.ask)return rest;
+    const o=String(at.out||'').toUpperCase();
+    if(OUTER.test(o)||INNER.test(o)||at.country==='Northern Ireland'||['Isle of Man','Channel Islands','Isle of Wight','Isles of Scilly'].some(x=>x===at.country||x===at.district))return{ask:'area'};
+    const b=bi.reduce((a,l)=>a+l.price*l.qty,0)>=400?0:12;
+    return{price:rest.price+b,how:rest.how?`Bollards ${b?'£12':'free'}, everything else ${rest.price?'£'+rest.price:'free'}`:b?'Bollard delivery. Free when you spend £400 on bollards':'Free, as you have £400 or more of bollards'};}
   const own=lines.filter(l=>!l.i.wild);if(!own.length)return{price:10,how:'WildFire delivery'};   // fire pits on their own: flat £10; with anything we make they travel with it, free
   if(!at)return{ask:'postcode'};
   const drops=[];for(const l of own){if(['benches','logstores'].includes(l.i.cat)||l.id==='firepit-table')for(let k=0;k<l.qty;k++)drops.push(long(l));else for(let k=0;k<l.qty;k+=10)drops.push(1400);}
