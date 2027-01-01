@@ -115,7 +115,7 @@ export function workshopHTML(part,order,P_={}){const{c,BG,t,ground:GROUND}=part,
     const w=sx+Fs+75,h=top+Fs+34;
     return `<div style="margin-top:5px;border-top:1px solid #ddd;padding-top:3px"><b style="font-size:9px;color:#1b2f5e">HINGE DETAIL, looking down (to scale)</b><svg viewBox="-4 0 ${w+8} ${h}" style="width:100%;height:27mm;display:block">${d}</svg></div>`;})();
   const nRows=metal.length+area.length+each.length,specLen=spec.reduce((a,[k,v])=>a+String(v).length,0),ZM=Math.min(1,Math.max(0.68,0.97-Math.max(0,nRows-6)*0.03-Math.max(0,specLen-550)/1600)).toFixed(3);
-  if(BIP)spec.push(['MAKE TWO','One as drawn and one mirrored. The cut list is for ONE gate (the posts are for both).']);
+  if(BIP)spec.push(['MAKE TWO','One as drawn and one mirrored. The cut list and hardware are for BOTH gates.']);
   {const q=BG.take.find(L=>L.curls&&L.curls.length);if(q)spec.splice(6,0,['Stile tops',`CURL on top of every stile: 40 × 10 mm flat bar scrolled the easy way (10 mm showing from the road), welded on the stile top with its outside face in line with the outside edge of the stile, curling in towards the middle of its own leaf. ${Math.round(Math.max(...q.curls[0].map(v=>v[1]))-q.topPts[0][1])} mm high from the top rail. See the drawing`]);}
   if(part.ped)spec.push(['Goes with','The main gates on this order, '+({shared:'sharing one of their posts: MAKE ONE POST ONLY',own:'on its own two posts',pillar:'hung on the pillar, no posts'})[part.ped]]);
   const head=[['Order',o.ref||'SAMPLE'],['Customer',o.customer||'—'],['Delivery',o.deliv||'—'],['Ordered',o.date||'—'],['Due',o.due||'—']];
