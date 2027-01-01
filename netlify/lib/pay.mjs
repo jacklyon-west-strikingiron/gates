@@ -67,7 +67,7 @@ export function orderEmail(o,paid){const c=o.customer||{},s=o.sale;
     Price:(o.lines||[]).map(([k,v])=>`${k}: ${typeof v==='number'?(v===0?'Free':money(v)):v}`).join('\n')+`\nTotal: ${money(o.tot)} inc VAT`,
     Salesperson:s?`${s.repName} (code ${s.code})`:(o.discount?`code ${o.discount}`:'none'),
     Commission:s?`${Math.round(s.rate*100)}% of ${money(s.base)} ex VAT = ${money(s.amount)}`:'none',
-    'Workshop notes':(o.cfg&&o.cfg.notes)||'none','Payment ID':paid.id||'',
+    'Workshop notes':drawingNote(o)+((o.cfg&&o.cfg.notes)||(o.cfg?'No notes from the customer':'none')),'Payment ID':paid.id||'',
     'Design code':o.cfg?JSON.stringify(o.cfg):o.kind==='shop'?'Online shop order, no gate design':'(not kept: see the Stripe payment)'};
   return f;}
 export async function sendOrderEmail(o,paid){
@@ -81,10 +81,16 @@ export async function sendOrderEmail(o,paid){
 export async function markPaid(ref,paid,extra,fallback){const was=await getOrder(ref)||fallback;if(!was)return true;
   const change={status:'paid',paidBy:paid.by,paid:paid.amount,paymentId:paid.id,...(extra||{})};
   const o=await updateOrder(ref,change)||{...was,...change};
-  if(o.kind!=='shop'&&!o.printQueued&&await queuePrint(ref))await updateOrder(ref,{printQueued:new Date().toISOString()});
+  if(o.kind!=='shop'&&!(o.cfg&&o.cfg.style==='rmg')&&!o.printQueued&&await queuePrint(ref)){o.printQueued=new Date().toISOString();await updateOrder(ref,{printQueued:o.printQueued});}
   if(o.emailed)return true;
   try{await sendOrderEmail(o,paid);await updateOrder(ref,{emailed:new Date().toISOString()});console.log('order email sent',ref);return true;}
   catch(e){console.error('order email failed',ref,e.message);return false;}}
+
+// A private link to the workshop drawing goes in the office email, so it can be opened and printed by hand from any computer.
+// The link carries a signature only this server can make, so nobody can open another order's drawing by changing the reference.
+export const drawingLink=ref=>`${SITE()}/api/drawing?ref=${encodeURIComponent(ref)}&sig=${printSig('view:'+ref)}`;
+function drawingNote(o){if(!o.cfg||o.cfg.style==='rmg'||!printKey())return '';
+  return `Workshop drawing (open and print): ${drawingLink(o.ref)}\n${o.printQueued?'Also sent to the workshop printer.':'NOT sent to the workshop printer, so print it from the link.'}\n\n`;}
 
 // ---- Workshop drawing (Jack, 30 Nov 2026): every paid order's drawing is made into a PDF and emailed to the workshop printer
 // (Epson Email Print, PRINTER_EMAIL in Netlify) by the workshop-print-background function, which can take a minute without

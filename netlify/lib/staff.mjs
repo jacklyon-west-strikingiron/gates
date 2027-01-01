@@ -1,8 +1,9 @@
-// The full (staff) gate builder, which has the workshop drawing, can't sit in the public GitHub repo as it is: it holds supplier
-// prices and margins. So it's kept there encrypted (staff.enc.json, made by make_staff.js), and only this server can read it.
+// Supplier names and part codes for the workshop drawing can't sit in the public GitHub repo as they are. They're kept there
+// encrypted (staff.enc.json), and only this server can read them.
 // The server's key is worked out from a secret only Netlify holds (PRINT_KEY if set, otherwise STRIPE_WEBHOOK_SECRET), so nobody has
-// to copy a key anywhere. /api/drawing-key shows the matching public key, which is all that's needed to encrypt the builder.
-// If that secret ever changes, the key changes too: run make_staff.js again with the new public key.
+// to copy a key anywhere. /api/drawing-key shows the matching public key, which is all that's needed to encrypt the file.
+// If that secret ever changes, the key changes too: make staff.enc.json again with the new public key. Until then drawings still
+// come out, without supplier names.
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 const PK8=Buffer.from('302e020100300506032b656e04220420','hex'),SPKI=Buffer.from('302a300506032b656e032100','hex');

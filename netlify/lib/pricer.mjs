@@ -46,18 +46,20 @@ export async function reprice(cfg){
 export async function warm(){await freshScript();if(!HOOK)stubPage();}
 // for tests: price with a delivery result given directly
 export function priceWith(cfg,deliv){if(!HOOK)stubPage();return HOOK.price(cfg,deliv);}
-// the workshop drawing for an order, as a complete A4 landscape HTML page (the builder's own workshopHTML)
-// It comes from the full (staff) builder, which is on GitHub Pages only in encrypted form (lib/staff.mjs); checked every 5 minutes,
-// with the copy bundled at the last deploy as a fallback.
-const STAFF_URL='https://jacklyon-west-strikingiron.github.io/gates/staff.enc.json';
-let SHOOK=null,staffCode=null,staffAt=0;
-async function staffHook(){
-  if(SHOOK&&Date.now()-staffAt<5*60*1000)return SHOOK;
-  let box=null;try{const r=await fetch(STAFF_URL+'?t='+Math.floor(Date.now()/300000),{signal:AbortSignal.timeout(8000)});if(!r.ok)throw new Error('GitHub Pages '+r.status);box=await r.json();}
-  catch(e){console.error('staff builder from GitHub failed, using the bundled copy:',e.message);try{box=(await import('./staff_enc.cjs')).default;}catch(_){}}
-  if(!box){if(SHOOK)return SHOOK;throw new Error('no staff builder available for the workshop drawing');}
-  const code=decryptStaff(box);if(code!==staffCode||!SHOOK){SHOOK=runPage(code);staffCode=code;}staffAt=Date.now();return SHOOK;}
-export async function drawingHTML(cfg,order){
-  const H=await staffHook();if(typeof H.drawing!=='function')throw new Error('this copy of the gate builder has no workshop drawing hook');
-  const deliv=cfg.postcode?await H.delivery(cfg.postcode):null;
-  return H.drawing(cfg,deliv,order);}
+// The workshop drawing for an order: a list of complete A4 landscape HTML pages (one, or two with a matching pedestrian gate),
+// drawn from the live gate builder's own parts (lib/drawing.mjs). Supplier names and part codes are in the encrypted staff.enc.json
+// (lib/staff.mjs). If that can't be opened the drawing is still made, just without them.
+import {sheets} from './drawing.mjs';
+const PRIV_URL='https://jacklyon-west-strikingiron.github.io/gates/staff.enc.json';
+let priv=null,privAt=0;
+async function privateNames(){
+  if(priv&&Date.now()-privAt<5*60*1000)return priv;
+  let box=null;try{const r=await fetch(PRIV_URL+'?t='+Math.floor(Date.now()/300000),{signal:AbortSignal.timeout(8000)});if(!r.ok)throw new Error('GitHub Pages '+r.status);box=await r.json();}
+  catch(e){try{box=(await import('./staff_enc.cjs')).default;}catch(_){}}
+  try{priv=JSON.parse(decryptStaff(box));}catch(e){console.error('supplier names not opened, drawing made without them:',e.message);priv=priv||{};}
+  privAt=Date.now();return priv;}
+// ready-made gates come finished from the supplier, so there is nothing for the workshop to make
+export const needsDrawing=cfg=>!!cfg&&cfg.style!=='rmg';
+export async function drawings(cfg,order){
+  await freshScript();if(!HOOK)stubPage();if(typeof HOOK.parts!=='function')throw new Error('this copy of the gate builder has no workshop drawing hook');
+  return sheets(HOOK.parts(cfg),order||{},await privateNames());}
