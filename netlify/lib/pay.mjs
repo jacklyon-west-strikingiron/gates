@@ -18,6 +18,12 @@ export function newRef(){const d=new Date(),p=n=>String(n).padStart(2,'0'),A='AB
 async function store(){try{const {getStore}=await import('@netlify/blobs');return getStore({name:'orders',consistency:'strong'});}catch(e){return null;}}
 export async function saveOrder(ref,data){const s=await store();if(!s)return false;try{await s.setJSON(ref,data);return true;}catch(e){return false;}}
 export async function getOrder(ref){const s=await store();if(!s)return null;try{return await s.get(ref,{type:'json'});}catch(e){return null;}}
+// true only for the first caller: the store itself refuses a second claim for the same order
+export async function claimOrder(ref){const s=await store();if(!s)return false;const me=crypto.randomUUID(),k='claim-'+ref,r=await s.set(k,me,{onlyIfNew:true});
+  if(!r||!r.modified)return false;await new Promise(f=>setTimeout(f,2000));return await s.get(k)===me;}   // then look again: only the one whose mark is still there goes on
+// what has been ordered is kept apart from the order itself, so two steps saving at once can't wipe each other's record
+export async function getProcess(ref){const s=await store();return s?(await s.get('process-'+ref,{type:'json'}))||null:null;}
+export async function saveProcess(ref,p){const s=await store();if(s)await s.setJSON('process-'+ref,p);}
 export async function updateOrder(ref,change){const o=await getOrder(ref);if(!o)return null;const n={...o,...change,history:[...(o.history||[]),{at:new Date().toISOString(),...change}]};await saveOrder(ref,n);return n;}
 
 // the gate's setup, squeezed small enough to ride along with a payment
@@ -82,6 +88,7 @@ export async function markPaid(ref,paid,extra,fallback){const was=await getOrder
   const change={status:'paid',paidBy:paid.by,paid:paid.amount,paymentId:paid.id,...(extra||{})};
   const o=await updateOrder(ref,change)||{...was,...change};
   if(o.kind!=='shop'&&!(o.cfg&&o.cfg.style==='rmg')&&!o.printQueued&&await queuePrint(ref)){o.printQueued=new Date().toISOString();await updateOrder(ref,{printQueued:o.printQueued});}
+  if(o.kind!=='shop'&&!o.processQueued&&await queueProcess(ref))await updateOrder(ref,{processQueued:new Date().toISOString()});
   if(o.emailed)return true;
   try{await sendOrderEmail(o,paid);await updateOrder(ref,{emailed:new Date().toISOString()});console.log('order email sent',ref);return true;}
   catch(e){console.error('order email failed',ref,e.message);return false;}}
@@ -89,8 +96,10 @@ export async function markPaid(ref,paid,extra,fallback){const was=await getOrder
 // A private link to the workshop drawing goes in the office email, so it can be opened and printed by hand from any computer.
 // The link carries a signature only this server can make, so nobody can open another order's drawing by changing the reference.
 export const drawingLink=ref=>`${SITE()}/api/drawing?ref=${encodeURIComponent(ref)}&sig=${printSig('view:'+ref)}`;
-function drawingNote(o){if(!o.cfg||o.cfg.style==='rmg'||!printKey())return '';
-  return `Workshop drawing (open and print): ${drawingLink(o.ref)}\n${o.printQueued?'Also sent to the workshop printer.':'NOT sent to the workshop printer, so print it from the link.'}\n\n`;}
+export const ordersLink=ref=>`${SITE()}/api/supplier-orders?ref=${encodeURIComponent(ref)}&sig=${printSig('orders:'+ref)}`;
+function drawingNote(o){if(!o.cfg||!printKey())return '';
+  if(o.cfg.style==='rmg')return `Ready-made gates: nothing for the workshop to make. What to order: ${ordersLink(o.ref)}\n\n`;
+  return `Supplier orders and job card (what’s done and what needs doing by hand): ${ordersLink(o.ref)}\n\nWorkshop drawing (open and print): ${drawingLink(o.ref)}\n${o.printQueued?'Also sent to the workshop printer.':'NOT sent to the workshop printer, so print it from the link.'}\n\n`;}
 
 // ---- Workshop drawing (Jack, 30 Nov 2026): every paid order's drawing is made into a PDF and emailed to the workshop printer
 // (Epson Email Print, PRINTER_EMAIL in Netlify) by the workshop-print-background function, which can take a minute without
@@ -104,3 +113,8 @@ export async function queuePrint(ref){
       body:JSON.stringify({ref,sig:printSig(ref)}),signal:AbortSignal.timeout(8000)});
     console.log('workshop drawing queued',ref,r.status);return r.status>=200&&r.status<300;}
   catch(e){console.error('workshop drawing not queued',ref,e.message);return false;}}
+// the job card and the supplier orders (lib/process.mjs), started in the background so the payment webhook isn't held up
+export async function queueProcess(ref){
+  try{const r=await fetch(SITE()+'/.netlify/functions/paid-gate-background',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref,sig:printSig('process:'+ref)}),signal:AbortSignal.timeout(8000)});
+    console.log('paid gate queued',ref,r.status);return r.status>=200&&r.status<300;}
+  catch(e){console.error('paid gate not queued',ref,e.message);return false;}}

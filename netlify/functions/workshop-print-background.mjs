@@ -7,6 +7,7 @@ import {getOrder,updateOrder,unpackCfg,printSigOk} from '../lib/pay.mjs';
 import {drawings,needsDrawing} from '../lib/pricer.mjs';
 import {htmlToPdf} from '../lib/pdf.mjs';
 import {sendMail} from '../lib/mail.mjs';
+import {dueDate} from '../lib/orders.mjs';
 export const config={background:true};
 const SAMPLE={type:'double',W:3500,H:1800,quality:'Standard',style:'trad',design:4,install:'yes',postcode:'G1 1AA',
   extras:{postbox:false,handle:true,drop:true,postmix:false,auto:true},aType:'arm'};
@@ -34,6 +35,6 @@ export default async req=>{
     if(o.printed){console.log('print: already printed',ref);return;}
     const cfg=o.cfg||(o.cfgPacked?unpackCfg(o.cfgPacked):null);if(!cfg){console.error('print: order has no gate setup',ref);return;}
     if(!needsDrawing(cfg)){console.log('print: ready-made gates, no workshop drawing',ref);return;}
-    const n=await printDrawing(ref,cfg,{ref:o.live===false?ref+' (TEST, not a real order)':ref,customer:(o.customer&&o.customer.name)||'',deliv:delivText(cfg),date:ukDay(o.created||Date.now())});
+    const n=await printDrawing(ref,cfg,{ref:o.live===false?ref+' (TEST, not a real order)':ref,customer:(o.customer&&o.customer.name)||'',deliv:delivText(cfg),date:ukDay(o.created||Date.now()),due:ukDay(dueDate(o.created||Date.now()))});
     await updateOrder(ref,{printed:new Date().toISOString()});console.log('workshop drawing printed',ref,n,'bytes');}
   catch(e){console.error('workshop drawing failed',b.ref||'sample',e.message);if(b.ref)await updateOrder(String(b.ref),{printError:e.message}).catch(()=>{});}};

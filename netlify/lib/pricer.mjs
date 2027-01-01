@@ -63,3 +63,8 @@ export const needsDrawing=cfg=>!!cfg&&cfg.style!=='rmg';
 export async function drawings(cfg,order){
   await freshScript();if(!HOOK)stubPage();if(typeof HOOK.parts!=='function')throw new Error('this copy of the gate builder has no workshop drawing hook');
   return sheets(HOOK.parts(cfg),order||{},await privateNames());}
+// everything lib/orders.mjs needs to work out a gate's supplier orders
+export async function orderData(cfg){
+  await freshScript();if(!HOOK)stubPage();if(typeof HOOK.stock!=='function')throw new Error('this copy of the gate builder has no order hook');
+  const parts=HOOK.parts(cfg);for(const q of parts)if(q.ped==='shared'){const post=q.t.list.find(x=>/box post/.test(x.label));if(post&&post.n===2){post.n=1;post.cuts=[post.cuts[0]];}}
+  return {parts,stock:HOOK.stock(cfg),priv:await privateNames()};}

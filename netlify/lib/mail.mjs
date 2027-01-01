@@ -4,9 +4,10 @@ import tls from 'node:tls';
 import crypto from 'node:crypto';
 const enc=s=>/^[\x20-\x7e]*$/.test(s)?s:'=?UTF-8?B?'+Buffer.from(s,'utf8').toString('base64')+'?=';
 const wrap=b64=>b64.replace(/.{1,76}/g,'$&\r\n');
-export function buildMessage({from,to,subject,text,attachments=[]}){
+export function buildMessage({from,fromName,to,cc=[],replyTo,subject,text,attachments=[]}){
   const b='si-'+crypto.randomBytes(12).toString('hex'),dom=(from.split('@')[1]||'localhost');
-  const head=[`From: ${from}`,`To: ${[].concat(to).join(', ')}`,`Subject: ${enc(subject)}`,`Date: ${new Date().toUTCString().replace('GMT','+0000')}`,
+  const line=s=>String(s).replace(/[\r\n]+/g,' ');
+  const head=[`From: ${fromName?`"${fromName}" <${from}>`:from}`,`To: ${[].concat(to).map(line).join(', ')}`,...(cc.length?[`Cc: ${cc.map(line).join(', ')}`]:[]),...(replyTo?[`Reply-To: ${line(replyTo)}`]:[]),`Subject: ${enc(line(subject))}`,`Date: ${new Date().toUTCString().replace('GMT','+0000')}`,
     `Message-ID: <${crypto.randomUUID()}@${dom}>`,'MIME-Version: 1.0',`Content-Type: multipart/mixed; boundary="${b}"`];
   const parts=[`--${b}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap(Buffer.from(text||'','utf8').toString('base64'))}`];
   for(const a of attachments)parts.push(`--${b}\r\nContent-Type: ${a.type||'application/pdf'}; name="${a.filename}"\r\nContent-Disposition: attachment; filename="${a.filename}"\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap(Buffer.from(a.content).toString('base64'))}`);
@@ -14,8 +15,8 @@ export function buildMessage({from,to,subject,text,attachments=[]}){
 export function sendMail(opt){
   const {host='smtp.gmail.com',port=465,user,pass,from=user,to,tlsOptions={}}=opt;
   if(!user||!pass)return Promise.reject(new Error('SMTP_USER / SMTP_PASS are not set'));
-  const rcpts=[].concat(to).filter(Boolean);if(!rcpts.length)return Promise.reject(new Error('no recipient'));
-  const msg=buildMessage({...opt,from,to:rcpts}).replace(/\r\n\./g,'\r\n..');
+  const rcpts=[...[].concat(to),...(opt.cc||[])].filter(Boolean);if(!rcpts.length)return Promise.reject(new Error('no recipient'));
+  const msg=buildMessage({...opt,from}).replace(/\r\n\./g,'\r\n..');
   return new Promise((resolve,reject)=>{
     const sock=tls.connect({host,port,servername:host,...tlsOptions});let buf='',done=false;const got=[],waiting=[];
     const fail=e=>{if(done)return;done=true;try{sock.destroy();}catch(_){}reject(e instanceof Error?e:new Error(String(e)));};
